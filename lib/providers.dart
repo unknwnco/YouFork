@@ -159,7 +159,6 @@ class SettingsController extends Notifier<AppSettings> {
     ref.read(videoInfoServiceProvider)
       ..hl = s.hl
       ..gl = s.gl;
-    ref.read(playerServiceProvider).maxHeight = s.quality.maxHeight;
   }
 
   void updateDeviceLocales(List<Locale> locales) {
@@ -613,6 +612,21 @@ class PlayerPanelController extends Notifier<bool> {
   void set(bool expanded) => state = expanded;
   void expand() => state = true;
   void collapse() => state = false;
+}
+
+enum FeedTab { home, subscriptions }
+
+final feedReselectionProvider = NotifierProvider.family<FeedReselectionController, int, FeedTab>(
+  FeedReselectionController.new,
+);
+
+class FeedReselectionController extends Notifier<int> {
+  FeedReselectionController(FeedTab _);
+
+  @override
+  int build() => 0;
+
+  void scrollToTop() => state++;
 }
 
 /// The selected bottom-nav tab (0 Home, 1 Shorts, 2 Subscriptions, 3 You); set by the shell.

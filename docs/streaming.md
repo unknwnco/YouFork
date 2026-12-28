@@ -13,6 +13,7 @@ One extraction per video, run on a 3-thread executor in `StreamExtractorChannel.
 | `title`, `channelId`, `channelName`, `channelAvatar`, `channelVerified`, `subscriberCount`, `viewCount`, `likeCount`, `uploadDate`, `description` (HTML), `ageLimit`, `isShort` | Metadata. **Best-effort:** each getter is wrapped, because a NewPipe getter that trips on a changed response (a Short failed this way in Phase 0) mustn't block playback |
 | `durationSeconds`, `isLive` | |
 | `dashMpd`, `dashHeights`, `dashCodec` | A static DASH manifest (see below), or null |
+| `availableHeights` | Playable resolutions before applying the current quality limit |
 | `muxedUrl`, `muxedHeight` | YouTube's progressive stream with audio and video in one file (360p) |
 | `hlsUrl` | Live streams |
 | `dashUserAgent`, `muxedUserAgent`, `hlsUserAgent` | **One per source**; see below |
@@ -24,6 +25,7 @@ One extraction per video, run on a 3-thread executor in `StreamExtractorChannel.
 ### The DASH manifest
 
 - **Contents:** one `AdaptationSet` of video-only Representations (one per height, 144p up to `maxHeight`) plus the best audio stream (Opus preferred). Each Representation carries its `BaseURL` and `SegmentBase` byte ranges, the same builder as YouPipe Music.
+- **Quality modes:** Auto, Higher picture quality and Data saver build adaptive manifests capped at 1080p, 2160p and 480p, respectively. The Advanced menu uses the uncapped resolution list. A manual DASH selection builds a single-height manifest. The progressive stream can still serve as a fallback.
 - **One codec family per manifest,** so ExoPlayer can switch heights:
   - **H.264** by default (YouTube offers it up to 1080p).
   - **VP9** when more than 1080p is wanted, VP9 goes higher than H.264, and `MediaCodecList` reports a **hardware** VP9 decoder.

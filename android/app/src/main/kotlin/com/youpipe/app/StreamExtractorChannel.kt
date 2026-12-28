@@ -64,7 +64,8 @@ object StreamExtractorChannel {
                         return@setMethodCallHandler
                     }
                     val maxHeight = call.argument<Int>("maxHeight") ?: 1080
-                    run(result) { getVideoInfo(videoId, hl, gl, maxHeight) }
+                    val fixedQuality = call.argument<Boolean>("fixedQuality") == true
+                    run(result) { getVideoInfo(videoId, hl, gl, maxHeight, fixedQuality) }
                 }
 
                 "getVideoDuration" -> {
@@ -166,6 +167,7 @@ object StreamExtractorChannel {
         hl: String,
         gl: String,
         maxHeight: Int,
+        fixedQuality: Boolean,
     ): Map<String, Any?> {
         ensureInit(hl, gl)
         val started = System.currentTimeMillis()
@@ -181,7 +183,20 @@ object StreamExtractorChannel {
                 .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl && !it.isVideoOnly }
                 .filter { it.height in 1..720 }
                 .maxByOrNull { it.height }
-        val dash = if (live || duration <= 0) null else buildDash(extractor, maxHeight, duration)
+        val audio = if (live || duration <= 0) null else
+            originalAudio(extractor.audioStreams)
+                .filter { it.hasRanges() }
+                .let { list -> list.filter { it.codec.orEmpty().contains("opus") }.ifEmpty { list } }
+                .maxByOrNull { it.bitrate }
+        val candidates = if (audio == null) emptyList() else extractor.videoOnlyStreams
+            .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl && it.hasRanges() && it.height >= 144 }
+        val hasAvc = candidates.any { it.codec.orEmpty().startsWith("avc1") }
+        val playableVideos = candidates.filter {
+            it.codec.orEmpty().startsWith("avc1") || (isVp9(it) && (hardwareVp9 || !hasAvc))
+        }
+        val dash = audio?.let { buildDash(playableVideos, it, maxHeight, fixedQuality, duration) }
+        val availableHeights = (playableVideos.map { it.height } + listOfNotNull(muxed?.height))
+            .distinct().sortedDescending()
         stage("streams")
         // NewPipe mixes clients: the muxed stream and the DASH streams can come from different ones (docs/streaming.md).
         fun client(url: String?) = url?.let { Regex("[?&]c=([A-Z_]+)").find(it)?.groupValues?.get(1) }
@@ -210,6 +225,7 @@ object StreamExtractorChannel {
             "hlsUrl" to hls,
             "dashMpd" to dash?.get("mpd"),
             "dashHeights" to dash?.get("heights"),
+            "availableHeights" to if (live) emptyList<Int>() else availableHeights,
             "dashCodec" to dash?.get("codec"),
             "muxedUrl" to muxed?.content,
             "muxedHeight" to muxed?.height,
@@ -334,14 +350,13 @@ object StreamExtractorChannel {
      * or VP9 when more than 1080p is wanted, available, and decodable in hardware.
      */
     private fun buildDash(
-        extractor: StreamExtractor,
+        playableVideos: List<VideoStream>,
+        audio: AudioStream,
         maxHeight: Int,
+        fixedQuality: Boolean,
         duration: Long,
     ): Map<String, Any?>? {
-        val usable =
-            extractor.videoOnlyStreams
-                .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl && it.hasRanges() }
-                .filter { it.height in 144..maxHeight }
+        val usable = playableVideos.filter { if (fixedQuality) it.height == maxHeight else it.height <= maxHeight }
         val avc = usable.filter { it.codec.orEmpty().startsWith("avc1") }
         val vp9 = usable.filter(::isVp9)
         val wantsVp9 = vp9.isNotEmpty() && hardwareVp9 && (vp9.maxOf { it.height } > (avc.maxOfOrNull { it.height } ?: 0))
@@ -352,11 +367,6 @@ object StreamExtractorChannel {
                 .map { (_, same) -> same.maxBy { it.bitrate } }
                 .sortedBy { it.height }
         if (video.isEmpty()) return null
-        val audio =
-            originalAudio(extractor.audioStreams)
-                .filter { it.hasRanges() }
-                .let { list -> list.filter { it.codec.orEmpty().contains("opus") }.ifEmpty { list } }
-                .maxByOrNull { it.bitrate } ?: return null
         return mapOf(
             "mpd" to buildMpd(video, audio, duration),
             "heights" to video.map { it.height },

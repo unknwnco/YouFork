@@ -59,150 +59,154 @@ class YouScreen extends ConsumerWidget {
 
     return Scaffold(
       body: StatusBarScrim(
-        child: CustomScrollView(
-          slivers: [
-            YtTopBar(title: const SizedBox.shrink()),
-            SliverToBoxAdapter(
-              child:
-                  youHeaderBuilder?.call(context, ref) ??
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 36,
-                          backgroundColor: c.chip,
-                          child: Icon(Symbols.person, size: 40, color: c.textSecondary),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(context.vv('You'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                              Text(
-                                'Your library lives on this device',
-                                style: TextStyle(color: c.textSecondary, fontSize: 13),
-                              ),
-                            ],
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: CustomScrollView(
+            slivers: [
+              YtTopBar(title: const SizedBox.shrink()),
+              SliverToBoxAdapter(
+                child:
+                    youHeaderBuilder?.call(context, ref) ??
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 36,
+                            backgroundColor: c.chip,
+                            child: Icon(Symbols.person, size: 40, color: c.textSecondary),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-            ),
-            SliverToBoxAdapter(
-              child: sectionTitle('History', history.isEmpty ? null : () => openHistory(context, ref)),
-            ),
-            SliverToBoxAdapter(
-              child: history.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        context.vv("Videos you watch will show up here"),
-                        style: TextStyle(color: c.textSecondary),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(context.vv('You'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                                Text(
+                                  'Your library lives on this device',
+                                  style: TextStyle(color: c.textSecondary, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  : SizedBox(
-                      height: 160 * 9 / 16 + 70,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
+                    ),
+              ),
+              SliverToBoxAdapter(
+                child: sectionTitle('History', history.isEmpty ? null : () => openHistory(context, ref)),
+              ),
+              SliverToBoxAdapter(
+                child: history.isEmpty
+                    ? Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        itemCount: history.length.clamp(0, 20),
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) => SizedBox(width: 160, child: SmallCard(history[i].video, width: 160)),
+                        child: Text(
+                          context.vv("Videos you watch will show up here"),
+                          style: TextStyle(color: c.textSecondary),
+                        ),
+                      )
+                    : SizedBox(
+                        height: 160 * 9 / 16 + 70,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: history.length.clamp(0, 20),
+                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          itemBuilder: (_, i) => SizedBox(width: 160, child: SmallCard(history[i].video, width: 160)),
+                        ),
                       ),
-                    ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 20, 8, 12),
-                child: Row(
-                  children: [
-                    Text(context.vv('Playlists'), style: YtText.sectionTitle),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: () async {
-                        final name = await promptText(
-                          context,
-                          title: context.vv('New playlist'),
-                          hint: 'Choose a title',
-                        );
-                        if (name != null && name.trim().isNotEmpty) {
-                          await ref.read(libraryProvider).createPlaylist(name.trim());
-                        }
-                      },
-                      icon: const Icon(Symbols.add),
-                      tooltip: context.vv('New playlist'),
-                    ),
-                  ],
-                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 160 * 9 / 16 + 64,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    _PlaylistCard(
-                      title: context.vv('Liked videos'),
-                      subtitle: '${liked.length} videos',
-                      thumbnail: liked.firstOrNull?.thumbnailOrDefault,
-                      icon: Symbols.thumb_up,
-                      onTap: () => context.push('${branchPrefix(context)}/local/${LocalPlaylistScreen.liked}'),
-                    ),
-                    for (final p in playlists)
-                      _PlaylistCard(
-                        title: p.playlist.name,
-                        subtitle: p.playlist.isWatchLater ? '${p.count} videos' : 'Private · ${p.count} videos',
-                        thumbnail: p.thumbnail,
-                        icon: p.playlist.isWatchLater ? Symbols.schedule : null,
-                        onTap: () => openLocalPlaylist(context, ref, p.playlist.id),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 20, 8, 12),
+                  child: Row(
+                    children: [
+                      Text(context.vv('Playlists'), style: YtText.sectionTitle),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () async {
+                          final name = await promptText(
+                            context,
+                            title: context.vv('New playlist'),
+                            hint: 'Choose a title',
+                          );
+                          if (name != null && name.trim().isNotEmpty) {
+                            await ref.read(libraryProvider).createPlaylist(name.trim());
+                          }
+                        },
+                        icon: const Icon(Symbols.add),
+                        tooltip: context.vv('New playlist'),
                       ),
-                    for (final s in saved)
-                      _PlaylistCard(
-                        title: s.title,
-                        subtitle: s.channelName ?? 'Playlist',
-                        thumbnail: s.thumbnail,
-                        onTap: () => openPlaylist(context, ref, s.id),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            const SliverToBoxAdapter(child: Divider()),
-            SliverList.list(
-              children: [
-                for (final e in youExtraEntries)
-                  ListTile(
-                    leading: Icon(e.icon, weight: 300),
-                    title: Text(context.vv(e.label)),
-                    onTap: () => e.onTap(context, ref),
+                    ],
                   ),
-                ListTile(
-                  leading: const Icon(Symbols.subscriptions, weight: 300),
-                  title: Text(context.vv('Your subscriptions')),
-                  onTap: () => openChannels(context, ref),
                 ),
-                ListTile(
-                  leading: const Icon(Symbols.history, weight: 300),
-                  title: Text(context.vv('History')),
-                  onTap: () => openHistory(context, ref),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 160 * 9 / 16 + 64,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      _PlaylistCard(
+                        title: context.vv('Liked videos'),
+                        subtitle: '${liked.length} videos',
+                        thumbnail: liked.firstOrNull?.thumbnailOrDefault,
+                        icon: Symbols.thumb_up,
+                        onTap: () => context.push('${branchPrefix(context)}/local/${LocalPlaylistScreen.liked}'),
+                      ),
+                      for (final p in playlists)
+                        _PlaylistCard(
+                          title: p.playlist.name,
+                          subtitle: p.playlist.isWatchLater ? '${p.count} videos' : 'Private · ${p.count} videos',
+                          thumbnail: p.thumbnail,
+                          icon: p.playlist.isWatchLater ? Symbols.schedule : null,
+                          onTap: () => openLocalPlaylist(context, ref, p.playlist.id),
+                        ),
+                      for (final s in saved)
+                        _PlaylistCard(
+                          title: s.title,
+                          subtitle: s.channelName ?? 'Playlist',
+                          thumbnail: s.thumbnail,
+                          onTap: () => openPlaylist(context, ref, s.id),
+                        ),
+                    ],
+                  ),
                 ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Symbols.settings, weight: 300),
-                  title: Text(context.vv('Settings')),
-                  onTap: () => openSettings(context, ref),
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
-            const SliverBottomInset(),
-          ],
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              const SliverToBoxAdapter(child: Divider()),
+              SliverList.list(
+                children: [
+                  for (final e in youExtraEntries)
+                    ListTile(
+                      leading: Icon(e.icon, weight: 300),
+                      title: Text(context.vv(e.label)),
+                      onTap: () => e.onTap(context, ref),
+                    ),
+                  ListTile(
+                    leading: const Icon(Symbols.subscriptions, weight: 300),
+                    title: Text(context.vv('Your subscriptions')),
+                    onTap: () => openChannels(context, ref),
+                  ),
+                  ListTile(
+                    leading: const Icon(Symbols.history, weight: 300),
+                    title: Text(context.vv('History')),
+                    onTap: () => openHistory(context, ref),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Symbols.settings, weight: 300),
+                    title: Text(context.vv('Settings')),
+                    onTap: () => openSettings(context, ref),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+              const SliverBottomInset(),
+            ],
+          ),
         ),
       ),
     );

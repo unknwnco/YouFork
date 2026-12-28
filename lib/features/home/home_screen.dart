@@ -13,11 +13,30 @@ import '../../ui/widgets/common.dart';
 import '../../ui/widgets/top_bar.dart';
 import '../../ui/widgets/video_tiles.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(feedReselectionProvider(FeedTab.home), (_, _) {
+      if (!_scrollController.hasClients) return;
+      final top = _scrollController.position.minScrollExtent;
+      if (_scrollController.offset == top) return;
+      _scrollController.animateTo(top, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+    });
     final home = ref.watch(homeProvider);
     final chip = ref.watch(homeChipProvider);
     final shortsState = ref.watch(homeShortsProvider);
@@ -47,6 +66,7 @@ class HomeScreen extends ConsumerWidget {
           child: LoadMoreListener(
             onLoadMore: () => ref.read(homeProvider.notifier).loadMore(),
             child: CustomScrollView(
+              controller: _scrollController,
               slivers: [
                 YtTopBar(
                   bottom: PreferredSize(

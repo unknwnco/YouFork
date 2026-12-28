@@ -98,6 +98,10 @@ class VideoInfo {
   String? get hlsUrl => raw['hlsUrl'] as String?;
   String? get muxedUrl => raw['muxedUrl'] as String?;
   int? get muxedHeight => (raw['muxedHeight'] as num?)?.toInt();
+  List<int> get availableHeights =>
+      (raw['availableHeights'] as List?)?.cast<int>() ??
+      ({...dashHeights, ?muxedHeight}.toList()..sort((a, b) => b.compareTo(a)));
+
   List<int> get dashHeights => (raw['dashHeights'] as List?)?.cast<int>() ?? const [];
   String? get dashCodec => raw['dashCodec'] as String?;
 
@@ -187,8 +191,8 @@ class VideoInfoService {
     }
   }
 
-  Future<VideoInfo> get(String videoId, {int maxHeight = 1080, bool forceRefresh = false}) {
-    final key = '$videoId@$maxHeight';
+  Future<VideoInfo> get(String videoId, {int maxHeight = 1080, bool fixedQuality = false, bool forceRefresh = false}) {
+    final key = '$videoId@$maxHeight${fixedQuality ? "-fixed" : ""}';
     final cached = _cache[key];
     if (!forceRefresh &&
         cached != null &&
@@ -196,12 +200,12 @@ class VideoInfoService {
       return Future.value(cached);
     }
     // The callback must not return the removed future: whenComplete would then wait on itself.
-    return _pending[key] ??= _fetch(videoId, maxHeight, key).whenComplete(() {
+    return _pending[key] ??= _fetch(videoId, maxHeight, fixedQuality, key).whenComplete(() {
       _pending.remove(key);
     });
   }
 
-  Future<VideoInfo> _fetch(String videoId, int maxHeight, String key) async {
+  Future<VideoInfo> _fetch(String videoId, int maxHeight, bool fixedQuality, String key) async {
     Map<Object?, Object?>? raw;
     for (var attempt = 0; raw == null; attempt++) {
       try {
@@ -210,6 +214,7 @@ class VideoInfoService {
           'hl': hl,
           'gl': gl,
           'maxHeight': maxHeight,
+          'fixedQuality': fixedQuality,
         });
       } on PlatformException catch (e) {
         // YouTube now and then answers NewPipe with an HTML page instead of JSON; a second try usually works.
@@ -222,7 +227,7 @@ class VideoInfoService {
     if (mpd != null) {
       final dir = Directory('${(await getTemporaryDirectory()).path}/video');
       await dir.create(recursive: true);
-      manifestPath = '${dir.path}/${videoId}_$maxHeight.mpd';
+      manifestPath = '${dir.path}/${videoId}_$maxHeight${fixedQuality ? '-fixed' : ''}.mpd';
       await File(manifestPath).writeAsString(mpd);
     }
     final info = VideoInfo._(raw, manifestPath: manifestPath);

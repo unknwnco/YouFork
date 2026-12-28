@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youpipe/data/video_info.dart';
 import 'package:youpipe/features/watch/fullscreen_suggestions.dart';
+import 'package:youpipe/innertube/innertube.dart';
 import 'package:youpipe/innertube/models.dart';
 import 'package:youpipe/player/video_player_service.dart';
 import 'package:youpipe/providers.dart';
@@ -54,6 +56,7 @@ class _Service extends VideoPlayerService {
   Future<bool> open(
     String id, {
     int? maxHeight,
+    bool fixedQuality = false,
     Duration start = Duration.zero,
     bool autoplay = true,
     double speed = 1,
@@ -61,6 +64,10 @@ class _Service extends VideoPlayerService {
     int recoveries = 0,
   }) async {
     opened = id;
+    if (maxHeight != null) {
+      this.maxHeight = maxHeight;
+      this.fixedQuality = fixedQuality;
+    }
     return true;
   }
 }
@@ -144,6 +151,41 @@ Future<({ProviderContainer container, _Service service})> _setup(
 }
 
 void main() {
+  testWidgets('global quality persists and applies on the next video without changing manual playback', (tester) async {
+    SharedPreferences.setMockInitialValues({'saveHistory': false, 'resume': false});
+    final prefs = await SharedPreferences.getInstance();
+    final service = _Service();
+    final container = ProviderContainer(
+      overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        innerTubeProvider.overrideWithValue(InnerTube()),
+        videoInfoServiceProvider.overrideWithValue(service.infos),
+        playerServiceProvider.overrideWithValue(service),
+        upNextProvider.overrideWith((ref, id) async => null),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(service.completions.close);
+    final settings = container.read(settingsProvider.notifier);
+    final player = container.read(playbackProvider.notifier);
+    for (final (mode, expectedCap) in const [
+      (VideoQualityPref.auto, 1080),
+      (VideoQualityPref.higher, 2160),
+      (VideoQualityPref.dataSaver, 480),
+    ]) {
+      await service.open(_current.id, maxHeight: 720, fixedQuality: true);
+      await settings.update(container.read(settingsProvider).copyWith(quality: mode));
+      expect(prefs.getString('quality'), mode.name);
+      expect(service.maxHeight, 720);
+      expect(service.fixedQuality, isTrue);
+
+      await player.play(_queued);
+      expect(service.maxHeight, expectedCap);
+      expect(service.fixedQuality, isFalse);
+    }
+    container.dispose();
+  });
+
   testWidgets('the fullscreen chapters panel sits to the right of the video and seeks in place', (tester) async {
     final controller = _ChapterController();
     addTearDown(controller.dispose);

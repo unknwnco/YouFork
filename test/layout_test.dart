@@ -1,12 +1,45 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Orientation;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:youpipe/features/you/you_screen.dart';
 import 'package:youpipe/innertube/models.dart';
+import 'package:youpipe/providers.dart';
 import 'package:youpipe/ui/layout.dart';
+import 'package:youpipe/ui/theme/yt_theme.dart';
 import 'package:youpipe/ui/widgets/video_tiles.dart';
 
 void main() {
   tearDown(() => DeviceInfo.current = const DeviceInfo());
+
+  testWidgets('the You viewport avoids the system navigation strip on either side', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final insets in const [EdgeInsets.only(left: 48, right: 20), EdgeInsets.only(left: 20, right: 48)]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            historyProvider.overrideWith((ref) => Stream.value([])),
+            localPlaylistsProvider.overrideWith((ref) => Stream.value([])),
+            likedVideosProvider.overrideWith((ref) => Stream.value([])),
+            savedPlaylistsProvider.overrideWith((ref) => Stream.value([])),
+          ],
+          child: MaterialApp(
+            theme: buildYtTheme(Brightness.dark),
+            home: MediaQuery(
+              data: MediaQueryData(size: const Size(900, 400), padding: insets, viewPadding: insets),
+              child: const YouScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final viewport = tester.getRect(find.byType(CustomScrollView));
+      expect(viewport.left, insets.left);
+      expect(viewport.right, 900 - insets.right);
+    }
+  });
 
   const portrait = Orientation.portrait;
   const landscape = Orientation.landscape;

@@ -713,6 +713,7 @@ class VideosWithShortsSliver extends StatelessWidget {
     required this.phoneShelfAt,
     this.loadDuration = false,
     this.horizontalInsets = EdgeInsets.zero,
+    this.columnCount,
   });
 
   final List<VideoItem> videos;
@@ -720,11 +721,12 @@ class VideosWithShortsSliver extends StatelessWidget {
   final int phoneShelfAt;
   final bool loadDuration;
   final EdgeInsets horizontalInsets;
+  final int? columnCount;
 
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
     builder: (context, constraints) {
-      final columns = feedColumns(constraints.crossAxisExtent, MediaQuery.orientationOf(context));
+      final columns = columnCount ?? feedColumns(constraints.crossAxisExtent, MediaQuery.orientationOf(context));
       final split = math.min(videos.length, columns == 1 ? phoneShelfAt : columns);
       return SliverPadding(
         padding: horizontalInsets,
@@ -753,16 +755,17 @@ class VideosWithShortsSliver extends StatelessWidget {
 /// Feed entries (search results, channel tabs) with each run of videos laid out by [VideoGridSliver], and Shorts,
 /// shelves, channels and playlists full width between them. On a phone this is the plain list it always was.
 class FeedSliver extends StatelessWidget {
-  const FeedSliver(this.entries, {super.key});
+  const FeedSliver(this.entries, {super.key, this.columnCount});
 
   final List<FeedEntry> entries;
+  final int? columnCount;
 
   @override
   Widget build(BuildContext context) => SliverMainAxisGroup(
     slivers: [
       for (final run in feedRuns(entries))
         if (run case final List<VideoItem> videos)
-          VideoGridSliver(videos)
+          VideoGridSliver(videos, columnCount: columnCount)
         else if (run case final FeedEntry e)
           SliverToBoxAdapter(
             // Channel and playlist rows keep a readable width on tablets and TVs; shelves use the full width.

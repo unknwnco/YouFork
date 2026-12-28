@@ -413,7 +413,15 @@ class _AppShellState extends ConsumerState<AppShell> with TickerProviderStateMix
 
   void _openTab(int i) {
     ref.read(playerPanelProvider.notifier).collapse();
-    widget.navigationShell.goBranch(i, initialLocation: i == widget.navigationShell.currentIndex);
+    final reselected = i == widget.navigationShell.currentIndex;
+    widget.navigationShell.goBranch(i, initialLocation: reselected);
+    if (!reselected) return;
+    final feed = switch (i) {
+      0 => FeedTab.home,
+      2 => FeedTab.subscriptions,
+      _ => null,
+    };
+    if (feed != null) ref.read(feedReselectionProvider(feed).notifier).scrollToTop();
   }
 
   bool? _pipArmed;

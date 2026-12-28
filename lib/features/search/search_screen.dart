@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ui/language.dart';
+import '../../ui/layout.dart';
 
 import '../../innertube/models.dart';
 import '../../providers.dart';
@@ -193,58 +194,67 @@ class ResultsScreen extends ConsumerWidget {
     final entries = results.value?.items ?? const <FeedEntry>[];
     return Scaffold(
       body: StatusBarScrim(
-        child: LoadMoreListener(
-          onLoadMore: () => ref.read(searchResultsProvider(key).notifier).loadMore(),
-          child: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                floating: true,
-                snap: true,
-                toolbarHeight: YtSizes.topBarHeight + 8,
-                leading: IconButton(onPressed: () => context.pop(), icon: const Icon(Symbols.arrow_back)),
-                titleSpacing: 0,
-                title: SearchField(
-                  controller: TextEditingController(text: query),
-                  readOnly: true,
-                  onTap: () =>
-                      context.pushReplacement('${branchPrefix(context)}/search?q=${Uri.encodeQueryComponent(query)}'),
-                ),
-                actions: [
-                  IconButton(
-                    onPressed: () => _showFilters(context, ref, key),
-                    icon: Icon(Symbols.tune, weight: 300, fill: params == null ? 0 : 1),
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: LoadMoreListener(
+            onLoadMore: () => ref.read(searchResultsProvider(key).notifier).loadMore(),
+            child: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  floating: true,
+                  snap: true,
+                  toolbarHeight: YtSizes.topBarHeight + 8,
+                  leading: IconButton(onPressed: () => context.pop(), icon: const Icon(Symbols.arrow_back)),
+                  titleSpacing: 0,
+                  title: SearchField(
+                    controller: TextEditingController(text: query),
+                    readOnly: true,
+                    onTap: () =>
+                        context.pushReplacement('${branchPrefix(context)}/search?q=${Uri.encodeQueryComponent(query)}'),
                   ),
-                ],
-              ),
-              if (results.isLoading && entries.isEmpty)
-                const SliverToBoxAdapter(child: FeedSkeleton())
-              else if (results.hasError && entries.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: ErrorView(error: results.error!, onRetry: () => ref.invalidate(searchResultsProvider(key))),
-                )
-              else if (entries.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: EmptyView(
-                    icon: Symbols.search_off,
-                    title: context.vv('No results found'),
-                    message: 'Try different keywords',
-                  ),
-                )
-              else
-                SliverMainAxisGroup(
-                  slivers: [
-                    FeedSliver(entries),
-                    SliverToBoxAdapter(
-                      child: results.value?.loadingMore ?? false
-                          ? const Padding(padding: EdgeInsets.all(24), child: LoadingView())
-                          : const SizedBox(height: 24),
+                  actions: [
+                    IconButton(
+                      onPressed: () => _showFilters(context, ref, key),
+                      icon: Icon(Symbols.tune, weight: 300, fill: params == null ? 0 : 1),
                     ),
                   ],
                 ),
-              const SliverBottomInset(),
-            ],
+                if (results.isLoading && entries.isEmpty)
+                  const SliverToBoxAdapter(child: FeedSkeleton())
+                else if (results.hasError && entries.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: ErrorView(error: results.error!, onRetry: () => ref.invalidate(searchResultsProvider(key))),
+                  )
+                else if (entries.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyView(
+                      icon: Symbols.search_off,
+                      title: context.vv('No results found'),
+                      message: 'Try different keywords',
+                    ),
+                  )
+                else
+                  SliverMainAxisGroup(
+                    slivers: [
+                      FeedSliver(
+                        entries,
+                        columnCount: MediaQuery.orientationOf(context) == Orientation.landscape
+                            ? feedColumns(MediaQuery.sizeOf(context).width, Orientation.landscape)
+                            : null,
+                      ),
+                      SliverToBoxAdapter(
+                        child: results.value?.loadingMore ?? false
+                            ? const Padding(padding: EdgeInsets.all(24), child: LoadingView())
+                            : const SizedBox(height: 24),
+                      ),
+                    ],
+                  ),
+                const SliverBottomInset(),
+              ],
+            ),
           ),
         ),
       ),

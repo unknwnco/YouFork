@@ -63,34 +63,38 @@ class ChannelScreen extends ConsumerWidget {
           length: tabs.length,
           initialIndex: selectedIndex < 0 ? 0 : selectedIndex,
           child: Scaffold(
-            body: NestedScrollView(
-              headerSliverBuilder: (context, _) => [
-                SliverAppBar(
-                  pinned: true,
-                  title: Text(p.name),
-                  leading: IconButton(onPressed: () => context.pop(), icon: const Icon(Symbols.arrow_back)),
-                  actions: [
-                    IconButton(
-                      onPressed: () => SharePlus.instance.share(
-                        ShareParams(text: 'https://www.youtube.com/${p.handle ?? 'channel/${p.id}'}'),
+            body: SafeArea(
+              top: false,
+              bottom: false,
+              child: NestedScrollView(
+                headerSliverBuilder: (context, _) => [
+                  SliverAppBar(
+                    pinned: true,
+                    title: Text(p.name),
+                    leading: IconButton(onPressed: () => context.pop(), icon: const Icon(Symbols.arrow_back)),
+                    actions: [
+                      IconButton(
+                        onPressed: () => SharePlus.instance.share(
+                          ShareParams(text: 'https://www.youtube.com/${p.handle ?? 'channel/${p.id}'}'),
+                        ),
+                        icon: const Icon(Symbols.share, weight: 300),
                       ),
-                      icon: const Icon(Symbols.share, weight: 300),
-                    ),
-                  ],
-                ),
-                SliverToBoxAdapter(
-                  child: _Header(page: p, channelId: channelId),
-                ),
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _TabBarDelegate(
-                    TabBar(isScrollable: true, tabs: [for (final t in tabs) Tab(text: context.vv(t.title))]),
-                    context.yt.background,
+                    ],
                   ),
+                  SliverToBoxAdapter(
+                    child: _Header(page: p, channelId: channelId),
+                  ),
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _TabBarDelegate(
+                      TabBar(isScrollable: true, tabs: [for (final t in tabs) Tab(text: context.vv(t.title))]),
+                      context.yt.background,
+                    ),
+                  ),
+                ],
+                body: TabBarView(
+                  children: [for (final t in tabs) _TabContent(channelId: channelId, tab: t)],
                 ),
-              ],
-              body: TabBarView(
-                children: [for (final t in tabs) _TabContent(channelId: channelId, tab: t)],
               ),
             ),
           ),

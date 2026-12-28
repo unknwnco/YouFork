@@ -5,6 +5,7 @@ import '../../ui/language.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:video_player/video_player.dart';
 
@@ -207,7 +208,7 @@ Future<void> showPlayerSettings(BuildContext context, WidgetRef ref) => showModa
                   icon: Symbols.tune,
                   label: 'Quality',
                   value: sub(
-                    '${_qualityLabel(svc.maxHeight, live.read(settingsProvider).quality.maxHeight)}${height > 0 ? ' (${height}p)' : ''}',
+                    '${svc.fixedQuality ? '${svc.maxHeight}p' : sheet.vv(_qualityLabel(svc.maxHeight))}${height > 0 ? ' (${height}p)' : ''}',
                   ),
                   onTap: () {
                     Navigator.of(sheet).pop();
@@ -261,7 +262,7 @@ Future<void> showPlayerSettings(BuildContext context, WidgetRef ref) => showModa
   ),
 );
 
-String _qualityLabel(int current, int preferred) => switch (current) {
+String _qualityLabel(int current) => switch (current) {
   1080 => 'Auto',
   2160 => 'Higher picture quality',
   480 => 'Data saver',
@@ -349,34 +350,229 @@ Future<void> _choose<T>(
 );
 
 void _showQuality(BuildContext context, WidgetRef ref, VideoInfo? info) {
-  final svc = ref.read(playerServiceProvider);
-  final heights = (info?.dashHeights ?? const <int>[]).where((h) => h >= 144).toList().reversed;
-  _choose<int>(
-    context,
-    title: context.vv('Quality for current video'),
-    selected: svc.maxHeight,
-    options: [
-      (1080, 'Auto (recommended)', 'Adjusts to give you the best experience for your conditions'),
-      (2160, 'Higher picture quality', 'Uses more data'),
-      (480, 'Data saver', 'Lower picture quality'),
-      for (final h in heights)
-        if (h != 1080 && h != 2160 && h != 480) (h, '${h}p', null),
-    ],
-    onSelect: (h) => svc.setMaxHeight(h),
+  final service = ref.read(playerServiceProvider);
+  final height = ref.read(playerControllerProvider)?.value.size.height.round() ?? 0;
+  final heights = info?.availableHeights ?? const <int>[];
+  var advanced = false;
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 400),
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, setState) {
+        void select(int resolution, {bool fixed = false}) {
+          Navigator.of(sheet).pop();
+          unawaited(service.setMaxHeight(resolution, fixedQuality: fixed));
+        }
+
+        return SafeArea(
+          top: false,
+          child: ListView(
+            key: ValueKey(advanced),
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                child: Text.rich(
+                  TextSpan(
+                    text: context.vv('Quality for current video'),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    children: [
+                      if (height > 0)
+                        TextSpan(
+                          text: '  ·  ${height}p',
+                          style: TextStyle(color: sheet.yt.textSecondary, fontWeight: FontWeight.w400),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (advanced)
+                for (final resolution in heights)
+                  _QualityOption(
+                    label: '${resolution}p',
+                    selected: service.fixedQuality && service.maxHeight == resolution,
+                    onTap: () => select(resolution, fixed: true),
+                  )
+              else ...[
+                for (final mode in VideoQualityPref.values)
+                  _QualityOption(
+                    label: context.vv(mode.label),
+                    description: context.vv(mode.description),
+                    selected: !service.fixedQuality && service.maxHeight == mode.maxHeight,
+                    onTap: () => select(mode.maxHeight),
+                  ),
+                _QualityOption(
+                  label: context.vv('Advanced quality'),
+                  description: context.vv('Select a specific resolution'),
+                  selected: service.fixedQuality,
+                  onTap: heights.isEmpty ? null : () => setState(() => advanced = true),
+                ),
+              ],
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(context.vv('This selection applies only to the current video.')),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.of(sheet).pop();
+                    context.push('/settings');
+                  },
+                  child: Text(context.vv('Video quality preferences')),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _QualityOption extends StatelessWidget {
+  const _QualityOption({required this.label, this.description, required this.selected, required this.onTap});
+
+  final String label;
+  final String? description;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    enabled: onTap != null,
+    selected: selected,
+    selectedColor: context.yt.textPrimary,
+    leading: SizedBox(width: 22, child: selected ? const Icon(Symbols.check, size: 22) : null),
+    minTileHeight: 44,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+    title: Text(label),
+    subtitle: description == null ? null : Text(description!, style: TextStyle(color: context.yt.textSecondary)),
+    onTap: onTap,
   );
 }
 
 void _showSpeed(BuildContext context, WidgetRef ref) {
-  final c = ref.read(playerControllerProvider);
-  _choose<double>(
-    context,
-    title: context.vv('Playback speed'),
-    selected: c?.value.playbackSpeed ?? 1,
-    options: [
-      for (final s in const [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]) (s, s == 1 ? 'Normal' : '${s}x', null),
-    ],
-    onSelect: (s) => c?.setPlaybackSpeed(s),
+  final controller = ref.read(playerControllerProvider);
+  if (controller == null || !controller.value.isInitialized) return;
+
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 388),
+    builder: (_) => _PlaybackSpeedSheet(
+      initialSpeed: controller.value.playbackSpeed,
+      onChanged: (speed) async {
+        if (context.mounted && identical(ref.read(playerControllerProvider), controller)) {
+          await controller.setPlaybackSpeed(speed);
+        }
+      },
+    ),
   );
+}
+
+class _PlaybackSpeedSheet extends StatefulWidget {
+  const _PlaybackSpeedSheet({required this.initialSpeed, required this.onChanged});
+
+  final double initialSpeed;
+  final Future<void> Function(double) onChanged;
+
+  @override
+  State<_PlaybackSpeedSheet> createState() => _PlaybackSpeedSheetState();
+}
+
+class _PlaybackSpeedSheetState extends State<_PlaybackSpeedSheet> {
+  // Integer steps keep the displayed hundredths and preset selection consistent.
+  static const _min = 5; // 0.25×
+  static const _max = 60; // 3.00×
+  static const _presets = [(20, '1.0'), (25, '1.25'), (30, '1.5'), (40, '2.0'), (60, '3.0')];
+
+  late int _step = (widget.initialSpeed * 20).round().clamp(_min, _max);
+
+  String _label(int step) => '${(step / 20).toStringAsFixed(2)}×';
+
+  void _apply(int step) {
+    setState(() => _step = step);
+    unawaited(widget.onChanged(step / 20));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.yt;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              label: context.vv('Playback speed'),
+              child: Text(_label(_step), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600)),
+            ),
+            Row(
+              children: [
+                IconButton.filledTonal(
+                  tooltip: context.vv('Decrease playback speed'),
+                  onPressed: _step > _min ? () => _apply(_step - 1) : null,
+                  icon: const Icon(Icons.remove_rounded),
+                ),
+                Expanded(
+                  child: Slider(
+                    value: _step.toDouble(),
+                    min: _min.toDouble(),
+                    max: _max.toDouble(),
+                    divisions: _max - _min,
+                    activeColor: colors.textPrimary,
+                    semanticFormatterCallback: (value) => _label(value.round()),
+                    onChanged: (value) => setState(() => _step = value.round()),
+                    onChangeEnd: (value) => _apply(value.round()),
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: context.vv('Increase playback speed'),
+                  onPressed: _step < _max ? () => _apply(_step + 1) : null,
+                  icon: const Icon(Icons.add_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final (step, label) in _presets)
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ChoiceChip(
+                        label: Text(label),
+                        shape: const StadiumBorder(),
+                        showCheckmark: false,
+                        selected: _step == step,
+                        onSelected: (_) => _apply(step),
+                      ),
+                      if (step == 20) Text(context.vv('Normal'), style: Theme.of(context).textTheme.labelSmall),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 void _showCaptions(BuildContext context, WidgetRef ref, VideoInfo info) {

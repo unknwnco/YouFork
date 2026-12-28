@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ui/language.dart';
+import '../../ui/layout.dart';
 
 import '../account/account.dart';
 import '../../innertube/models.dart';
@@ -33,12 +34,19 @@ class SubscriptionsScreen extends ConsumerStatefulWidget {
 }
 
 class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
+  final _scrollController = ScrollController();
   _Filter _filter = _Filter.all;
 
   @override
   void initState() {
     super.initState();
     ref.read(subscriptionsFeedServiceProvider).refresh();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh({required bool signedIn}) async {
@@ -57,6 +65,12 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(feedReselectionProvider(FeedTab.subscriptions), (_, _) {
+      if (!_scrollController.hasClients) return;
+      final top = _scrollController.position.minScrollExtent;
+      if (_scrollController.offset == top) return;
+      _scrollController.animateTo(top, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+    });
     final auth = ref.watch(authProvider);
     final signedIn = auth.value?.signedIn ?? false;
     final channels = signedIn ? ref.watch(accountSubscribedChannelsProvider) : ref.watch(subscriptionsProvider);
@@ -92,90 +106,104 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
 
     return Scaffold(
       body: StatusBarScrim(
-        child: RefreshIndicator(
-          color: context.yt.textPrimary,
-          onRefresh: () => _refresh(signedIn: signedIn),
-          child: LoadMoreListener(
-            onLoadMore: () {
-              if (signedIn) ref.read(accountSubscriptionFeedProvider.notifier).loadMore();
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                const YtTopBar(),
-                if (auth.isLoading || ((remote?.isLoading == true || uploads?.isLoading == true) && all.isEmpty))
-                  const SliverToBoxAdapter(child: FeedSkeleton())
-                else if (all.isEmpty && (remote?.hasError == true || uploads?.hasError == true))
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: ErrorView(
-                      error: (remote?.error ?? uploads?.error)!,
-                      onRetry: () => _refresh(signedIn: signedIn),
-                    ),
-                  )
-                else if (subs.isEmpty && all.isEmpty && (!signedIn || remote?.hasValue == true))
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: EmptyView(
-                      icon: Symbols.subscriptions,
-                      title: context.vv("Don't miss new videos"),
-                      message: context.vv('Subscribe to channels to see their latest videos here.'),
-                      action: FilledButton(
-                        onPressed: () => openSearch(context, ref),
-                        child: Text(context.vv('Find channels')),
-                      ),
-                    ),
-                  )
-                else ...[
-                  if (subs.isNotEmpty)
-                    SliverToBoxAdapter(
-                      child: _ChannelStrip(channels: subs, liveChannelIds: liveChannelIds),
-                    ),
-                  SliverToBoxAdapter(
-                    child: ChipBar(
-                      children: [
-                        for (final f in _Filter.values)
-                          YtChip(
-                            label: context.vv(_labels[f]!),
-                            selected: f == _filter,
-                            onTap: () => setState(() => _filter = f),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (local?.isLoading == true && all.isEmpty)
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: RefreshIndicator(
+            color: context.yt.textPrimary,
+            onRefresh: () => _refresh(signedIn: signedIn),
+            child: LoadMoreListener(
+              onLoadMore: () {
+                if (signedIn) ref.read(accountSubscriptionFeedProvider.notifier).loadMore();
+              },
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  const YtTopBar(),
+                  if (auth.isLoading || ((remote?.isLoading == true || uploads?.isLoading == true) && all.isEmpty))
                     const SliverToBoxAdapter(child: FeedSkeleton())
-                  else if (filtered.isEmpty)
+                  else if (all.isEmpty && (remote?.hasError == true || uploads?.hasError == true))
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: ErrorView(
+                        error: (remote?.error ?? uploads?.error)!,
+                        onRetry: () => _refresh(signedIn: signedIn),
+                      ),
+                    )
+                  else if (subs.isEmpty && all.isEmpty && (!signedIn || remote?.hasValue == true))
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: EmptyView(
-                        icon: Symbols.video_library,
-                        title: context.vv(all.isEmpty ? 'No recent uploads' : 'Nothing here'),
-                        message: context.vv(all.isEmpty ? 'Pull down to refresh.' : 'Try another filter.'),
-                      ),
-                    )
-                  else if (_filter == _Filter.shorts)
-                    SliverPadding(
-                      padding: const EdgeInsets.all(8),
-                      sliver: SliverGrid.builder(
-                        // 2 across on phones, more on tablets and TVs.
-                        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 220,
-                          childAspectRatio: 9 / 16,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                        ),
-                        itemCount: videos.length,
-                        itemBuilder: (_, i) => LayoutBuilder(
-                          builder: (_, box) => ShortCard(videos[i], width: box.maxWidth, compactViews: true),
+                        icon: Symbols.subscriptions,
+                        title: context.vv("Don't miss new videos"),
+                        message: context.vv('Subscribe to channels to see their latest videos here.'),
+                        action: FilledButton(
+                          onPressed: () => openSearch(context, ref),
+                          child: Text(context.vv('Find channels')),
                         ),
                       ),
                     )
-                  else
-                    VideosWithShortsSliver(videos: videos, shorts: shorts, phoneShelfAt: 1, loadDuration: true),
+                  else ...[
+                    if (subs.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: _ChannelStrip(channels: subs, liveChannelIds: liveChannelIds),
+                      ),
+                    SliverToBoxAdapter(
+                      child: ChipBar(
+                        children: [
+                          for (final f in _Filter.values)
+                            YtChip(
+                              label: context.vv(_labels[f]!),
+                              selected: f == _filter,
+                              onTap: () => setState(() => _filter = f),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (local?.isLoading == true && all.isEmpty)
+                      const SliverToBoxAdapter(child: FeedSkeleton())
+                    else if (filtered.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: EmptyView(
+                          icon: Symbols.video_library,
+                          title: context.vv(all.isEmpty ? 'No recent uploads' : 'Nothing here'),
+                          message: context.vv(all.isEmpty ? 'Pull down to refresh.' : 'Try another filter.'),
+                        ),
+                      )
+                    else if (_filter == _Filter.shorts)
+                      SliverPadding(
+                        padding: const EdgeInsets.all(8),
+                        sliver: SliverGrid.builder(
+                          // 2 across on phones, more on tablets and TVs.
+                          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 220,
+                            childAspectRatio: 9 / 16,
+                            mainAxisSpacing: 8,
+                            crossAxisSpacing: 8,
+                          ),
+                          itemCount: videos.length,
+                          itemBuilder: (_, i) => LayoutBuilder(
+                            builder: (_, box) => ShortCard(videos[i], width: box.maxWidth, compactViews: true),
+                          ),
+                        ),
+                      )
+                    else
+                      VideosWithShortsSliver(
+                        videos: videos,
+                        shorts: shorts,
+                        phoneShelfAt: 1,
+                        loadDuration: true,
+                        columnCount:
+                            !DeviceInfo.current.tv && MediaQuery.orientationOf(context) == Orientation.landscape
+                            ? 3
+                            : null,
+                      ),
+                  ],
+                  const SliverBottomInset(),
                 ],
-                const SliverBottomInset(),
-              ],
+              ),
             ),
           ),
         ),

@@ -60,7 +60,7 @@ Both themes follow the device setting by default (Settings → Appearance). Read
 ## Screens
 
 - **Shell (`lib/ui/shell/app_shell.dart`):**
-  - **Bottom nav:** Home · Shorts · Subscriptions · You, with filled icons for the selected tab. Each tab is a go_router `StatefulShellBranch`, and detail pages push inside the tab.
+  - **Bottom nav:** Home · Shorts · Subscriptions · You, with filled icons for the selected tab. Each tab is a go_router `StatefulShellBranch`, and detail pages push inside the tab. Reselecting Home or Subscriptions scrolls that feed to the top without refreshing it.
   - **Watch panel:** one `AnimationController` (0 = mini player, 1 = watch page) morphs the video's rect between the mini player and the full player.
     - **The mini player** is YouTube's floating one: a 16:9 card with rounded corners (12), 55% of the screen width, 8 above the nav bar in the bottom-right corner. It floats over the page (the page reserves no space for it) and has a red progress line along its bottom.
     - A tap on the card shows its controls for 3 s: expand (top left), close (top right), and previous · play/pause · next. A tap on the shown controls opens the watch page. While paused they stay up, like the full player's, so the play button stays in view (before 2026-11-05 they hid after 3 s even when paused).
@@ -126,6 +126,7 @@ Both themes follow the device setting by default (Settings → Appearance). Read
   - A floating chip bar.
   - Full-width feed cards: edge-to-edge 16:9 thumbnail with a duration/LIVE badge and a red watched bar, then avatar, title, `channel · views · age`, and ⋮.
   - A Shorts shelf after the second video, a first-run card, pull-to-refresh, and infinite scroll.
+- **You and Subscriptions:** The scroll viewports respect the lateral system insets so account actions, the channel strip and feed cards stay visible in either landscape orientation.
 - **Watch page:**
   - The player, then the title, then `views  age  ...more` (opens the Description panel).
   - The channel row with Subscribe.
@@ -193,4 +194,3 @@ The foreground inbox refreshes on resume. With alerts enabled, Android WorkManag
 approximately every 15 minutes when YouFork is off-screen, including after removal from Recents.
 Leaving the app also queues a check if no background check has recently succeeded.
 Android can defer the check. Force stop in system settings suspends it until the user opens YouFork again.
-

@@ -71,6 +71,7 @@ class VideoPlayerService {
   final videoId = ValueNotifier<String?>(null);
   VideoSource? source;
   int maxHeight = 1080;
+  bool fixedQuality = false;
 
   /// Fires the id of a video that played to its end (autoplay listens).
   final _completed = StreamController<String>.broadcast();
@@ -215,6 +216,7 @@ class VideoPlayerService {
   Future<bool> open(
     String id, {
     int? maxHeight,
+    bool fixedQuality = false,
     Duration start = Duration.zero,
     bool autoplay = true,
     double speed = 1,
@@ -222,8 +224,12 @@ class VideoPlayerService {
     int recoveries = 0,
   }) async {
     final load = ++_loads;
-    if (maxHeight != null) this.maxHeight = maxHeight;
+    if (maxHeight != null) {
+      this.maxHeight = maxHeight;
+      this.fixedQuality = fixedQuality;
+    }
     final height = this.maxHeight;
+    final fixed = this.fixedQuality;
     error.value = null;
     _failure = null;
     videoId.value = id;
@@ -241,7 +247,9 @@ class VideoPlayerService {
       final local = localVideo?.call(id);
       final i = local != null && File(local.path).existsSync()
           ? local.info
-          : await infos.get(id, maxHeight: height, forceRefresh: recovering).timeout(const Duration(seconds: 45));
+          : await infos
+                .get(id, maxHeight: height, fixedQuality: fixed, forceRefresh: recovering)
+                .timeout(const Duration(seconds: 45));
       if (load != _loads) return false;
       info.value = i;
       final (c, s) = await _openController(i);
@@ -422,13 +430,14 @@ class VideoPlayerService {
   }
 
   /// Re-opens the current video at another quality, keeping position, speed and play state.
-  Future<void> setMaxHeight(int height) async {
+  Future<void> setMaxHeight(int height, {bool fixedQuality = false}) async {
     final id = videoId.value;
     final c = controller.value;
-    if (id == null) return;
+    if (id == null || (height == maxHeight && fixedQuality == this.fixedQuality)) return;
     await open(
       id,
       maxHeight: height,
+      fixedQuality: fixedQuality,
       start: c?.value.position ?? Duration.zero,
       // A rebuffer reports "not playing", but the video means to play.
       autoplay: c == null || c.value.isPlaying || _intent,
