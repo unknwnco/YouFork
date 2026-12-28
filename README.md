@@ -128,6 +128,15 @@ Si un cambio de YouTube afecta a la navegación, revisa las respuestas de prueba
 
 </details>
 
-## Aviso
+## 📄 Licencia
 
-YouFork es una aplicación independiente, sin afiliación con YouTube ni Google. Las marcas, los videos y el contenido que se muestra pertenecen a sus respectivos titulares. YouFork usa interfaces internas de YouTube, cuya disponibilidad puede cambiar. Se distribuye para uso personal, bajo responsabilidad de quien la instala.
+YouPipe se distribuye bajo la [Licencia Pública General de GNU v3.0](https://github.com/SanuSanal/YouPipe/blob/main/LICENSE). Puedes usar, modificar y compartir el código. Si distribuyes una aplicación creada a partir de él, esa aplicación también debe ser compatible con la GPL y su código fuente debe estar disponible.
+
+---
+
+## ⚖️ Aviso legal
+
+1. YouPipe es una aplicación no oficial. No está afiliada a YouTube, Google LLC ni a ninguna de sus filiales, ni cuenta con su respaldo ni tiene relación con ellas.
+2. Todas las marcas, así como los videos y el contenido que se muestran en la aplicación, pertenecen a sus respectivos titulares.
+3. La aplicación usa la API privada de YouTube, lo cual infringe los Términos del Servicio de YouTube. Está destinada al uso personal y se distribuye fuera de Play Store.
+4. Úsala bajo tu propia responsabilidad. El desarrollador no se hace responsable del uso indebido ni de los problemas que surjan de su uso.
