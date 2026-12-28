@@ -140,3 +140,7 @@ YouPipe se distribuye bajo la [Licencia Pública General de GNU v3.0](https://gi
 2. Todas las marcas, así como los videos y el contenido que se muestran en la aplicación, pertenecen a sus respectivos titulares.
 3. La aplicación usa la API privada de YouTube, lo cual infringe los Términos del Servicio de YouTube. Está destinada al uso personal y se distribuye fuera de Play Store.
 4. Úsala bajo tu propia responsabilidad. El desarrollador no se hace responsable del uso indebido ni de los problemas que surjan de su uso.
+
+<div align="center">
+<sub>Made with ♥ for people who just want to watch</sub>
+</div>
