@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/youfork-dark.svg" />
-  <img src="assets/branding/youfork.svg" alt="Logo de YouFork" width="128" />
-</picture>
+<img src="assets/branding/youfork-readme.svg" alt="Logo de YouFork" width="128" />
 
 # YouFork
 
@@ -36,11 +33,16 @@ Cliente gratuito para Android con reproducción en segundo plano, imagen en imag
     <td align="center"><img src="assets/screenshots/7-playlist.webp" width="200" alt="Lista de reproducción y sus videos" /><br/><sub><b>Listas</b></sub></td>
     <td align="center"><img src="assets/screenshots/8-subscriptions.webp" width="200" alt="Canales seguidos y filtros de Suscripciones" /><br/><sub><b>Suscripciones</b></sub></td>
   </tr>
+</table>
+
+<table align="center">
   <tr>
-    <td align="center"><a href="assets/screenshots/9-speed.webp"><img src="assets/screenshots/9-speed.webp" width="200" alt="Selector de velocidad con deslizador y accesos rápidos" /></a><br/><sub><b>Velocidad</b></sub></td>
-    <td align="center"><a href="assets/screenshots/10-quality.webp"><img src="assets/screenshots/10-quality.webp" width="200" alt="Lista avanzada de resoluciones disponibles" /></a><br/><sub><b>Calidad avanzada</b></sub></td>
-    <td align="center"><a href="assets/screenshots/11-chapters.webp"><img src="assets/screenshots/11-chapters.webp" width="200" alt="Selector visual de capítulos con miniaturas" /></a><br/><sub><b>Capítulos</b></sub></td>
-    <td align="center"><a href="assets/screenshots/12-language.webp"><img src="assets/screenshots/12-language.webp" width="200" alt="Selector de idioma con español, inglés y la preferencia del sistema" /></a><br/><sub><b>Idioma de la app</b></sub></td>
+    <td align="center"><a href="assets/screenshots/9-speed.webp"><img src="assets/screenshots/9-speed.webp" width="420" alt="Selector de velocidad con deslizador y accesos rápidos" /></a><br/><sub><b>Velocidad</b></sub></td>
+    <td align="center"><a href="assets/screenshots/10-quality.webp"><img src="assets/screenshots/10-quality.webp" width="420" alt="Lista avanzada de resoluciones disponibles" /></a><br/><sub><b>Calidad avanzada</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="assets/screenshots/11-chapters.webp"><img src="assets/screenshots/11-chapters.webp" width="420" alt="Selector visual de capítulos con miniaturas" /></a><br/><sub><b>Capítulos</b></sub></td>
+    <td align="center"><a href="assets/screenshots/12-language.webp"><img src="assets/screenshots/12-language.webp" width="420" alt="Selector de idioma con español, inglés y la preferencia del sistema" /></a><br/><sub><b>Idioma de la app</b></sub></td>
   </tr>
 </table>
 
@@ -87,7 +89,7 @@ YouFork se distribuye fuera de Google Play. Android puede pedirte que autorices 
 
 ## Apoyo al proyecto
 
-Una estrella en este repositorio ayuda a dar visibilidad a YouFork. Si quieres apoyar al autor de YouPipe, puedes hacerlo por [Buy Me a Coffee](https://www.buymeacoffee.com/sanalm555k), [PayPal](https://www.paypal.com/donate/?hosted_button_id=HBGNBZL5VRMTY) o [Revolut](https://revolut.me/sanalmyfyj). Para música, también puedes consultar [YouPipe Music](https://github.com/SanuSanal/YouPipe-Music).
+Una estrella en este repositorio ayuda a dar visibilidad a YouFork. Si quieres apoyar al autor de YouPipe, puedes hacerlo por [Buy Me a Coffee](https://www.buymeacoffee.com/sanalm555k), [PayPal](https://www.paypal.com/donate/?hosted_button_id=HBGNBZL5VRMTY) o [Revolut](https://revolut.me/sanalmyfyj). Para música, también puedes consultar [YouFork Music](https://github.com/unknwnco/YouFork-Music).
 
 ## Créditos
 
